@@ -546,6 +546,8 @@ class BasketballGame {
     this.boundaryCheckInterval = null;
     this.isShooting = false;
     this.activeTimers = [];
+    this.awaitingReset = false;
+    this.ignoreClickUntil = 0;
     this.basketInImage = null;
 
     // 初始化音效系統
@@ -643,20 +645,13 @@ class BasketballGame {
     $doc.on("mouseup.game touchend.game", (e) => this.handleBallEnd(e));
     $doc.on("dragstart.game", (e) => e.preventDefault());
 
-    // 點擊球立即恢復位置（用於進籃後快速恢復）
+    // 點擊球立即恢復位置（僅限進籃後等待重置期間）
     $ball.on("click.game", (e) => {
-      const ball = $("#ball");
-      // 如果球不在初始位置（正在動畫中或在籃框中），則立即恢復
-      const currentTop = ball.css("top");
-      const currentLeft = ball.css("left");
-      const initialTop = this.physics.ballOriginalPos.y;
-      const initialLeft = this.physics.ballOriginalPos.x;
+      if (!this.awaitingReset || Date.now() < this.ignoreClickUntil) return;
 
-      if (currentTop !== initialTop || currentLeft !== initialLeft) {
-        e.stopPropagation();
-        $("#basket-in").removeClass("show");
-        this.resetBallPosition();
-      }
+      e.stopPropagation();
+      $("#basket-in").removeClass("show");
+      this.resetBallPosition();
     });
 
     window.restartGame = () => this.restart();
@@ -776,6 +771,8 @@ class BasketballGame {
 
   handleBasketHit(ballX, ballY) {
     if (!this.state.gameActive) return;
+
+    this.awaitingReset = true;
 
     const basket = $(".baseket");
     const basketIn = $("#basket-in");
@@ -1042,6 +1039,15 @@ class BasketballGame {
 
   resetBallPosition() {
     this.isShooting = false;
+    this.awaitingReset = false;
+
+    if (this.boundaryCheckInterval) {
+      cancelAnimationFrame(this.boundaryCheckInterval);
+      this.boundaryCheckInterval = null;
+    }
+    this.activeTimers.forEach(timer => clearTimeout(timer));
+    this.activeTimers = [];
+
     $("#ball").removeClass("shooting").css({
       top: this.physics.ballOriginalPos.y,
       left: this.physics.ballOriginalPos.x,
@@ -1118,6 +1124,7 @@ class BasketballGame {
 
     e.preventDefault();
     this.isDragging = false;
+    this.ignoreClickUntil = Date.now() + 300;
 
     $('#power-indicator').hide();
     $('#ball').removeClass('dragging');
