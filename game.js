@@ -100,10 +100,14 @@ class GameState {
 
     if (saved) {
       try {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === "object") {
+          return { ...defaultAchievements, ...parsed };
+        }
       } catch (e) {
-        return defaultAchievements;
+        // Fall through to cleanup below
       }
+      safeStorage.removeItem("achievements");
     }
     return defaultAchievements;
   }
