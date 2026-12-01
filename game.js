@@ -638,6 +638,7 @@ class BasketballGame {
     $("#level").text(this.state.currentLevel);
     $("#top-score").text(this.state.topScore);
     this.basketController.updateSize(this.state.currentLevel);
+    $('.title').toggle(this.state.currentLevel === 1);
   }
 
   setupEventListeners() {
