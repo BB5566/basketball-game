@@ -700,6 +700,10 @@ class BasketballGame {
 
   endGame() {
     this.state.gameActive = false;
+    this.isDragging = false;
+    $('#power-indicator').hide();
+    $('#guide-line').hide();
+    $('#ball').removeClass('dragging');
     if (this.state.gameTimer) clearInterval(this.state.gameTimer);
     if (this.boundaryCheckInterval) {
       cancelAnimationFrame(this.boundaryCheckInterval);
@@ -718,6 +722,10 @@ class BasketballGame {
   }
 
   restart() {
+    this.isDragging = false;
+    $('#power-indicator').hide();
+    $('#guide-line').hide();
+    $('#ball').removeClass('dragging');
     if (this.boundaryCheckInterval) {
       cancelAnimationFrame(this.boundaryCheckInterval);
       this.boundaryCheckInterval = null;
