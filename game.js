@@ -972,11 +972,13 @@ class BasketballGame {
     }
   }
 
-  handleMissedShot() {
+  registerMiss() {
     this.state.consecutiveHits = 0;
-
-    // 播放失誤音效
     this.playSound('miss');
+  }
+
+  handleMissedShot() {
+    this.registerMiss();
 
     const ball = $("#ball");
     const containerRect = $(".container")[0].getBoundingClientRect();
@@ -1007,6 +1009,8 @@ class BasketballGame {
       return;
     }
 
+    this.registerMiss();
+
     const deskRect = $(".desk")[0].getBoundingClientRect();
     const deskTopY = deskRect.top - containerRect.top;
 
@@ -1035,6 +1039,8 @@ class BasketballGame {
   }
 
   handleBallOutOfBounds() {
+    this.registerMiss();
+
     this.activeTimers.forEach(timer => clearTimeout(timer));
     this.activeTimers = [];
 
