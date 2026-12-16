@@ -665,6 +665,20 @@ class BasketballGame {
 
     this.handlePageHide = () => this.state.updateTopScore();
     window.addEventListener('pagehide', this.handlePageHide);
+
+    // 切到其他分頁或 App 時暫停計時與籃框動畫，回來後再繼續
+    this.handleVisibilityChange = () => {
+      if (document.hidden) {
+        if (this.state.gameTimer) {
+          clearInterval(this.state.gameTimer);
+          this.state.gameTimer = null;
+        }
+        this.basketController.lastTimestamp = 0;
+      } else if (this.state.gameActive) {
+        this.startGameTimer();
+      }
+    };
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
   }
 
   cleanup() {
@@ -673,6 +687,9 @@ class BasketballGame {
     $(document).off(".game");
     if (this.handlePageHide) {
       window.removeEventListener('pagehide', this.handlePageHide);
+    }
+    if (this.handleVisibilityChange) {
+      document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     }
 
     // 清理計時器和動畫
@@ -701,6 +718,7 @@ class BasketballGame {
 
   startGameTimer() {
     this.state.gameActive = true;
+    if (this.state.gameTimer) clearInterval(this.state.gameTimer);
     this.state.gameTimer = setInterval(() => {
       this.state.timeLeft--;
       $("#timer").text(this.state.timeLeft);
