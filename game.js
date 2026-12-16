@@ -662,12 +662,18 @@ class BasketballGame {
     });
 
     window.restartGame = () => this.restart();
+
+    this.handlePageHide = () => this.state.updateTopScore();
+    window.addEventListener('pagehide', this.handlePageHide);
   }
 
   cleanup() {
     // 清理所有事件監聽器
     $("#ball").off(".game");
     $(document).off(".game");
+    if (this.handlePageHide) {
+      window.removeEventListener('pagehide', this.handlePageHide);
+    }
 
     // 清理計時器和動畫
     if (this.state.gameTimer) {
@@ -827,6 +833,9 @@ class BasketballGame {
     this.state.score += points;
     this.state.stats.maxScore = Math.max(this.state.stats.maxScore, this.state.score);
     $("#score").text(this.state.score);
+    if (this.state.updateTopScore()) {
+      $("#top-score").text(this.state.topScore);
+    }
 
     EffectSystem.showScorePopup(points, basketCenterX, basketCenterY);
     EffectSystem.showComboEffect(
