@@ -546,6 +546,7 @@ class BasketballGame {
     this.tutorial = new TutorialSystem();
     this.isDragging = false;
     this.startPos = { x: 0, y: 0 };
+    this.activeTouchId = null;
     this.powerLevel = 0;
     this.boundaryCheckInterval = null;
     this.isShooting = false;
@@ -648,6 +649,7 @@ class BasketballGame {
     $ball.on("mousedown.game touchstart.game", (e) => this.handleBallStart(e));
     $doc.on("mousemove.game touchmove.game", (e) => this.handleBallMove(e));
     $doc.on("mouseup.game touchend.game", (e) => this.handleBallEnd(e));
+    $doc.on("touchcancel.game", () => this.handleTouchCancel());
     $doc.on("dragstart.game", (e) => e.preventDefault());
 
     // 點擊球立即恢復位置（僅限進籃後等待重置期間）
@@ -1078,6 +1080,15 @@ class BasketballGame {
   }
 
   // ========== 事件處理 (簡化版) ==========
+  findActiveTouch(touchList) {
+    for (let i = 0; i < touchList.length; i++) {
+      if (touchList[i].identifier === this.activeTouchId) {
+        return touchList[i];
+      }
+    }
+    return null;
+  }
+
   handleBallStart(e) {
     if (!this.state.gameActive || this.isShooting) return;
 
@@ -1085,8 +1096,11 @@ class BasketballGame {
     this.isDragging = true;
     this.preloadBasketIn();
 
-    const clientX = e.type === 'touchstart' ? e.originalEvent.touches[0].clientX : e.clientX;
-    const clientY = e.type === 'touchstart' ? e.originalEvent.touches[0].clientY : e.clientY;
+    const isTouch = e.type === 'touchstart';
+    const touch = isTouch ? e.originalEvent.touches[0] : null;
+    const clientX = isTouch ? touch.clientX : e.clientX;
+    const clientY = isTouch ? touch.clientY : e.clientY;
+    this.activeTouchId = isTouch ? touch.identifier : null;
 
     this.startPos = { x: clientX, y: clientY };
     $('#ball').addClass('dragging');
@@ -1103,9 +1117,18 @@ class BasketballGame {
   handleBallMove(e) {
     if (!this.isDragging || !this.state.gameActive) return;
 
+    let clientX, clientY;
+    if (e.type === 'touchmove') {
+      const touch = this.findActiveTouch(e.originalEvent.touches);
+      if (!touch) return;
+      clientX = touch.clientX;
+      clientY = touch.clientY;
+    } else {
+      clientX = e.clientX;
+      clientY = e.clientY;
+    }
+
     e.preventDefault();
-    const clientX = e.type === 'touchmove' ? e.originalEvent.touches[0].clientX : e.clientX;
-    const clientY = e.type === 'touchmove' ? e.originalEvent.touches[0].clientY : e.clientY;
 
     const deltaX = clientX - this.startPos.x;
     const deltaY = clientY - this.startPos.y;
@@ -1141,18 +1164,27 @@ class BasketballGame {
   handleBallEnd(e) {
     if (!this.isDragging || !this.state.gameActive) return;
 
+    let clientX, clientY;
+    if (e.type === 'touchend') {
+      const touch = this.findActiveTouch(e.originalEvent.changedTouches);
+      if (!touch) return;
+      clientX = touch.clientX;
+      clientY = touch.clientY;
+    } else {
+      clientX = e.clientX;
+      clientY = e.clientY;
+    }
+
     e.preventDefault();
     this.isDragging = false;
+    this.activeTouchId = null;
     this.ignoreClickUntil = Date.now() + 300;
 
     $('#power-indicator').hide();
     $('#ball').removeClass('dragging');
     // 隱藏並清除拋物線預覽
     $('#guide-line').hide();
-    
-    const clientX = e.type === 'touchend' ? e.originalEvent.changedTouches[0].clientX : e.clientX;
-    const clientY = e.type === 'touchend' ? e.originalEvent.changedTouches[0].clientY : e.clientY;
-    
+
     const deltaX = clientX - this.startPos.x;
     const deltaY = clientY - this.startPos.y;
     const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
@@ -1169,6 +1201,17 @@ class BasketballGame {
     } else {
       this.resetBallPosition();
     }
+  }
+
+  handleTouchCancel() {
+    if (!this.isDragging) return;
+
+    this.isDragging = false;
+    this.activeTouchId = null;
+    $('#power-indicator').hide();
+    $('#guide-line').hide();
+    $('#ball').removeClass('dragging');
+    this.resetBallPosition();
   }
 }
 
