@@ -1117,14 +1117,14 @@ class BasketballGame {
   }
 
   handleBallStart(e) {
-    if (!this.state.gameActive || this.isShooting) return;
+    if (!this.state.gameActive || this.isShooting || this.isDragging) return;
 
     e.preventDefault();
     this.isDragging = true;
     this.preloadBasketIn();
 
     const isTouch = e.type === 'touchstart';
-    const touch = isTouch ? e.originalEvent.touches[0] : null;
+    const touch = isTouch ? e.originalEvent.changedTouches[0] : null;
     const clientX = isTouch ? touch.clientX : e.clientX;
     const clientY = isTouch ? touch.clientY : e.clientY;
     this.activeTouchId = isTouch ? touch.identifier : null;
