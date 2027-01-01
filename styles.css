@@ -201,7 +201,7 @@ body {
   left: 50%;
   transform: translate(-50%, -50%);
   z-index: 5; /* 籃框在最底層 */
-  transition: all 0.3s ease; /* 添加過渡效果 */
+  transition: width 0.3s ease, height 0.3s ease;
 }
 
 .baseket.level-1 {
