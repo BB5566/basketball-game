@@ -747,7 +747,11 @@ class BasketballGame {
 
   startGameTimer() {
     this.state.gameActive = true;
-    if (this.state.gameTimer) clearInterval(this.state.gameTimer);
+    if (this.state.gameTimer) {
+      clearInterval(this.state.gameTimer);
+      this.state.gameTimer = null;
+    }
+    if (document.hidden) return;
     this.state.gameTimer = setInterval(() => {
       this.state.timeLeft--;
       $("#timer").text(this.state.timeLeft);
