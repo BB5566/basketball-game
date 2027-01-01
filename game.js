@@ -113,6 +113,20 @@ class GameState {
   }
 
   saveAchievements() {
+    const saved = safeStorage.getItem("achievements");
+    const merged = { ...this.achievements };
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === "object") {
+          Object.keys(parsed).forEach(key => {
+            if (parsed[key] === true) merged[key] = true;
+          });
+        }
+      } catch (e) {
+      }
+    }
+    this.achievements = merged;
     safeStorage.setItem("achievements", JSON.stringify(this.achievements));
   }
 
@@ -176,12 +190,14 @@ class GameState {
   }
 
   updateTopScore() {
+    const previousTopScore = this.topScore;
+    const storedTopScore = Number(safeStorage.getItem("topScore")) || 0;
+    this.topScore = Math.max(this.topScore, storedTopScore);
     if (this.score > this.topScore) {
       this.topScore = this.score;
       safeStorage.setItem("topScore", this.topScore);
-      return true;
     }
-    return false;
+    return this.topScore !== previousTopScore;
   }
 }
 
@@ -666,6 +682,16 @@ class BasketballGame {
     this.handlePageHide = () => this.state.updateTopScore();
     window.addEventListener('pagehide', this.handlePageHide);
 
+    this.handleStorage = (e) => {
+      if (e.key !== "topScore" || e.newValue === null) return;
+      const newTopScore = Number(e.newValue) || 0;
+      if (newTopScore > this.state.topScore) {
+        this.state.topScore = newTopScore;
+        $("#top-score").text(this.state.topScore);
+      }
+    };
+    window.addEventListener('storage', this.handleStorage);
+
     // 切到其他分頁或 App 時暫停計時與籃框動畫，回來後再繼續
     this.handleVisibilityChange = () => {
       if (document.hidden) {
@@ -687,6 +713,9 @@ class BasketballGame {
     $(document).off(".game");
     if (this.handlePageHide) {
       window.removeEventListener('pagehide', this.handlePageHide);
+    }
+    if (this.handleStorage) {
+      window.removeEventListener('storage', this.handleStorage);
     }
     if (this.handleVisibilityChange) {
       document.removeEventListener('visibilitychange', this.handleVisibilityChange);
